@@ -17,3 +17,9 @@ body {
     align-content: flex-start;
     margin: auto;
 }
+
+#header {
+    text-align: center;
+    font-size: 2em;
+    margin-top: 20px;
+}

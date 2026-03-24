@@ -6,4 +6,20 @@ function createGrid() {
         grid.className = 'grid';
         container.appendChild(grid);
     }
+
+    listener();
 }
+
+function listener() {
+    const grids = document.getElementsByClassName('grid');
+    for (let i = 0; i < grids.length; i++) {
+        grids[i].addEventListener('click', (e) => {
+            // Check if the clicked element is a grid cell
+            if (e.target.classList.contains('grid')) {
+                e.target.style.backgroundColor = 'black';
+            }
+        });
+    }
+}
+
+createGrid();
