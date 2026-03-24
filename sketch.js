@@ -1,3 +1,5 @@
+const clearBtn = document.getElementById('clear-button');
+
 function createGrid() {
     const width = window.innerWidth;
 
@@ -21,5 +23,12 @@ function listener() {
         });
     }
 }
+
+clearBtn.addEventListener('click', () => {
+    const grids = document.getElementsByClassName('grid');
+    for (let i = 0; i < grids.length; i++) {
+        grids[i].style.backgroundColor = 'transparent';
+    }
+});
 
 createGrid();
