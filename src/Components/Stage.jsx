@@ -3,10 +3,12 @@ import Toolbar from './Toolbar'
 import Canvas from './Canvas'
 import './Stage.css'
 
-
 function Stage() {
   const [color, setColor] = useState('#000000');
   const [brushWidth, setBrushWidth] = useState(5);
+  const [drawingMode, setDrawingMode] = useState('draw');
+
+  console.log('drawing mode:', drawingMode);
   return (
     <>
       <aside>
@@ -15,12 +17,14 @@ function Stage() {
           color={color} 
           setColor={setColor} 
           brushWidth={brushWidth} 
-          setBrushWidth={setBrushWidth} 
+          setBrushWidth={setBrushWidth}  
+          setDrawingMode={setDrawingMode} 
         />
       </aside>
       <Canvas 
         color={color} 
         brushWidth={brushWidth} 
+        drawingMode={drawingMode} 
       />
     </>
   )

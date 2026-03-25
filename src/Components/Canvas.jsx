@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from 'react'
 
-const Canvas = ({ color, brushWidth, onDrawing }) => {
+const Canvas = ({ color, brushWidth, drawingMode }) => {
   const canvasRef = useRef(null);
   const contextRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -42,10 +42,21 @@ const Canvas = ({ color, brushWidth, onDrawing }) => {
   const startDrawing = (e) => {
     const { x, y } = getCoordinates(e);
 
-    contextRef.current.beginPath();
-    contextRef.current.moveTo(x, y);
+    if (drawingMode === 'draw') {
+      console.log('drawing');
+    } else if (drawingMode === 'line') {
+      console.log('line drawing');
+    } else if (drawingMode === 'rectangle') {
+      console.log('rectangle drawing');
+    } else if (drawingMode === 'ellipse') {
+      console.log('ellipse drawing');
+    } else if (drawingMode === 'text') {
+      console.log('text drawing');
+    }
+    // contextRef.current.beginPath();
+    // contextRef.current.moveTo(x, y);
 
-    setIsDrawing(true);
+    // setIsDrawing(true);
   };
 
   const finishDrawing = () => {
@@ -58,8 +69,8 @@ const Canvas = ({ color, brushWidth, onDrawing }) => {
 
     const { x, y } = getCoordinates(e);
 
-    contextRef.current.lineTo(x, y);
-    contextRef.current.stroke();
+    // contextRef.current.lineTo(x, y);
+    // contextRef.current.stroke();
   };
 
   return (

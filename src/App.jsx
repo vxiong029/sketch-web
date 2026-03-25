@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Stage from './Stage';
+import Stage from './Components/Stage';
 import './App.css'
 
 function App() {
