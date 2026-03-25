@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
 function Toolbar() {
-    function handleColorChange(color) {
-      console.log('Color changed', color);
-    }
+  const handleColorChange = (color) => {
+    console.log('Color changed', color);
+  }
 
   return (
       <div>
