@@ -5,23 +5,23 @@ const Canvas = ({ color, brushWidth, onDrawing }) => {
   const contextRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
 
-useEffect(() => {
-  const canvas = canvasRef.current;
+  useEffect(() => {
+    const canvas = canvasRef.current;
 
-  const scale = window.devicePixelRatio;
+    const scale = window.devicePixelRatio;
 
-  canvas.width = window.innerWidth * scale;
-  canvas.height = window.innerHeight * scale;
+    canvas.width = window.innerWidth * scale;
+    canvas.height = window.innerHeight * scale;
 
-  canvas.style.width = `${window.innerWidth}px`;
-  canvas.style.height = `${window.innerHeight}px`;
+    canvas.style.width = `${window.innerWidth}px`;
+    canvas.style.height = `${window.innerHeight}px`;
 
-  const context = canvas.getContext('2d');
-  context.scale(scale, scale);
-  context.lineCap = 'round';
+    const context = canvas.getContext('2d');
+    context.scale(scale, scale);
+    context.lineCap = 'round';
 
-  contextRef.current = context;
-}, []);
+    contextRef.current = context;
+  }, []);
 
   useEffect(() => {
     if (contextRef.current) {
@@ -68,6 +68,7 @@ useEffect(() => {
       ref={canvasRef}
       onMouseDown={startDrawing}
       onMouseUp={finishDrawing}
+      onMouseLeave={finishDrawing}
       onMouseMove={draw}
     />
   );

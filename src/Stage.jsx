@@ -11,9 +11,17 @@ function Stage() {
     <>
       <aside>
         <h1>Sketch</h1>
-        <Toolbar />
+        <Toolbar 
+          color={color} 
+          setColor={setColor} 
+          brushWidth={brushWidth} 
+          setBrushWidth={setBrushWidth} 
+        />
       </aside>
-      <Canvas color={color} brushWidth={brushWidth} />
+      <Canvas 
+        color={color} 
+        brushWidth={brushWidth} 
+      />
     </>
   )
 }
