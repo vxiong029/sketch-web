@@ -1,20 +1,21 @@
-import { useState } from 'react'
+import { useStore } from './store';
 import ColorPicker from './ColorPicker'
 
-const Toolbar = ({ color, setColor, brushWidth, setBrushWidth, setToolMode }) => {
+const Toolbar = () => {
+  const { color, setColor, lineWidth, setLineWidth, toolMode, setToolMode } = useStore();
 
   return (
     <div>
       <h2>Fill</h2>
       <ColorPicker color={color} setColor={setColor} />
-      <h2>Brush Width</h2>
+      <h2>Line Width</h2>
       <input
-        id="brush"
+        id="line-width"
         type="range"
         min="1"
         max="20" 
-        value={brushWidth}
-        onChange={(e) => setBrushWidth(e.target.value)}
+        value={lineWidth}
+        onChange={(e) => setLineWidth(e.target.value)}
       />
       <button onClick={() => setToolMode('draw')}>Draw</button>
       <button onClick={() => setToolMode('line')}>Line</button>

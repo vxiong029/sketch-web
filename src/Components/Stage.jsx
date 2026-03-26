@@ -1,13 +1,14 @@
 import { useState } from 'react'
+import { useStore } from './store';
 import Toolbar from './Toolbar'
 import Canvas from './Canvas'
 import './Stage.css'
 
 function Stage() {
-  const [color, setColor] = useState('#000000');
-  const [brushWidth, setBrushWidth] = useState(5);
-  const [toolMode, setToolMode] = useState('draw');
-
+  // const [color, setColor] = useState('#000000');
+  // const [lineWidth, setLineWidth] = useState(5);
+  // const [toolMode, setToolMode] = useState('draw');
+  const { color, setColor, lineWidth, setLineWidth, toolMode, setToolMode } = useStore();
   return (
     <>
       <aside>
@@ -15,14 +16,14 @@ function Stage() {
         <Toolbar 
           color={color} 
           setColor={setColor} 
-          brushWidth={brushWidth} 
-          setBrushWidth={setBrushWidth}  
+          lineWidth={lineWidth} 
+          setLineWidth={setLineWidth}  
           setToolMode={setToolMode} 
         />
       </aside>
       <Canvas 
         color={color} 
-        brushWidth={brushWidth} 
+        lineWidth={lineWidth} 
         toolMode={toolMode} 
       />
     </>
