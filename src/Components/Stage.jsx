@@ -6,9 +6,8 @@ import './Stage.css'
 function Stage() {
   const [color, setColor] = useState('#000000');
   const [brushWidth, setBrushWidth] = useState(5);
-  const [drawingMode, setDrawingMode] = useState('draw');
+  const [toolMode, setToolMode] = useState('draw');
 
-  console.log('drawing mode:', drawingMode);
   return (
     <>
       <aside>
@@ -18,13 +17,13 @@ function Stage() {
           setColor={setColor} 
           brushWidth={brushWidth} 
           setBrushWidth={setBrushWidth}  
-          setDrawingMode={setDrawingMode} 
+          setToolMode={setToolMode} 
         />
       </aside>
       <Canvas 
         color={color} 
         brushWidth={brushWidth} 
-        drawingMode={drawingMode} 
+        toolMode={toolMode} 
       />
     </>
   )

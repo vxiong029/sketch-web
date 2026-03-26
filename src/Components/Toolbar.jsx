@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ColorPicker from './ColorPicker'
 
-const Toolbar = ({ color, setColor, brushWidth, setBrushWidth, setDrawingMode }) => {
+const Toolbar = ({ color, setColor, brushWidth, setBrushWidth, setToolMode }) => {
 
   return (
     <div>
@@ -16,11 +16,11 @@ const Toolbar = ({ color, setColor, brushWidth, setBrushWidth, setDrawingMode })
         value={brushWidth}
         onChange={(e) => setBrushWidth(e.target.value)}
       />
-      <button onClick={() => setDrawingMode('draw')}>Draw</button>
-      <button onClick={() => setDrawingMode('line')}>Line</button>
-      <button onClick={() => setDrawingMode('rectangle')}>Rectangle</button>
-      <button onClick={() => setDrawingMode('ellipse')}>Ellipse</button>
-      <button onClick={() => setDrawingMode('text')}>Text</button>
+      <button onClick={() => setToolMode('draw')}>Draw</button>
+      <button onClick={() => setToolMode('line')}>Line</button>
+      <button onClick={() => setToolMode('rectangle')}>Rectangle</button>
+      <button onClick={() => setToolMode('ellipse')}>Ellipse</button>
+      <button onClick={() => setToolMode('text')}>Text</button>
     </div>
   )
 }

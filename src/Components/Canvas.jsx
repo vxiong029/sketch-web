@@ -1,8 +1,9 @@
 import { useRef, useState, useEffect } from 'react'
 
-const Canvas = ({ color, brushWidth, drawingMode }) => {
+const Canvas = ({ color, brushWidth, toolMode }) => {
   const canvasRef = useRef(null);
   const contextRef = useRef(null);
+  const lastPoint = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
 
   useEffect(() => {
@@ -42,35 +43,56 @@ const Canvas = ({ color, brushWidth, drawingMode }) => {
   const startDrawing = (e) => {
     const { x, y } = getCoordinates(e);
 
-    if (drawingMode === 'draw') {
-      console.log('drawing');
-    } else if (drawingMode === 'line') {
-      console.log('line drawing');
-    } else if (drawingMode === 'rectangle') {
+    if (toolMode === 'draw') {
+      contextRef.current.beginPath();
+      contextRef.current.moveTo(x, y);
+      lastPoint.current = { x, y };
+    } else if (toolMode === 'line') {
+
+      contextRef.current.beginPath();
+      lastPoint.current = { x: e.clientX, y: e.clientY };
+    } else if (toolMode === 'rectangle') {
       console.log('rectangle drawing');
-    } else if (drawingMode === 'ellipse') {
+    } else if (toolMode === 'ellipse') {
       console.log('ellipse drawing');
-    } else if (drawingMode === 'text') {
+    } else if (toolMode === 'text') {
       console.log('text drawing');
     }
-    // contextRef.current.beginPath();
-    // contextRef.current.moveTo(x, y);
+    
 
-    // setIsDrawing(true);
+    setIsDrawing(true);
   };
 
   const finishDrawing = () => {
     contextRef.current.closePath();
     setIsDrawing(false);
+    lastPoint.current = null;
   };
 
   const draw = (e) => {
     if (!isDrawing) return;
 
-    const { x, y } = getCoordinates(e);
+    if (toolMode === 'draw') {
+      const { x, y } = getCoordinates(e);
+      const last = lastPoint.current;
+      // midpoint between last and current
+      const midX = (last.x + x) / 2;
+      const midY = (last.y + y) / 2;
 
-    // contextRef.current.lineTo(x, y);
-    // contextRef.current.stroke();
+      contextRef.current.quadraticCurveTo(last.x, last.y, midX, midY);
+      contextRef.current.stroke();
+
+      lastPoint.current = { x, y };
+    } else if (toolMode === 'line') {
+      contextRef.current.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      contextRef.current.drawImage(canvasRef.current, 0, 0);
+
+      contextRef.current.beginPath();
+      contextRef.current.moveTo(lastPoint.current.x, lastPoint.current.y);
+      contextRef.current.lineTo(e.clientX, e.clientY);
+      contextRef.current.stroke();
+    }
+    
   };
 
   return (
