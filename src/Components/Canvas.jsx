@@ -8,6 +8,7 @@ const Canvas = () => {
   const contextRef = useRef(null);
   const lastPoint = useRef(null);
   const currentStroke = useRef([]);
+  const isDrawingRef = useRef(false);
   const [isDrawing, setIsDrawing] = useState(false);
   const [elements, setElements] = useState([]);
 
@@ -34,8 +35,6 @@ const Canvas = () => {
       contextRef.current.strokeStyle = color;
       contextRef.current.lineWidth = lineWidth;
     }
-
-    // redrawCanvas();
   }, [color, lineWidth]);
 
   useEffect(() => {
@@ -56,39 +55,17 @@ const Canvas = () => {
     const ctx = contextRef.current;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0); // reset transform
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
 
     elements.forEach((el) => {
-      if (el.type === 'line') {
-        ctx.beginPath();
-        ctx.moveTo(el.x1, el.y1);
-        ctx.lineTo(el.x2, el.y2);
-        ctx.stroke();
-      }
+      ctx.strokeStyle = el.color;
+      ctx.lineWidth = el.lineWidth;
 
-      if (el.type === 'draw') {
-        const points = el.points;
-
-        if (points.length < 2) return;
-
-        ctx.beginPath();
-        ctx.moveTo(points[0].x, points[0].y);
-
-        for (let i = 1; i < points.length; i++) {
-          const midX = (points[i - 1].x + points[i].x) / 2;
-          const midY = (points[i - 1].y + points[i].y) / 2;
-
-          ctx.quadraticCurveTo(points[i - 1].x, points[i - 1].y, midX, midY);
-        }
-
-        ctx.stroke();
-      }
+      if (el.type === 'draw') freeDraw(ctx, el);
+      if (el.type === 'line') drawLine(ctx, el);
     });
   }
 
@@ -96,30 +73,37 @@ const Canvas = () => {
     const { x, y } = getCoordinates(e);
 
     if (toolMode === 'draw') {
+      currentStroke.current = [];
+      currentStroke.current.push({ x, y });
+      lastPoint.current = { x, y };
+
       contextRef.current.beginPath();
       contextRef.current.moveTo(x, y);
-      lastPoint.current = { x, y };
     } else if (toolMode === 'line') {
       contextRef.current.beginPath();
       lastPoint.current = { x, y };
     } 
 
+    isDrawingRef.current = true;
     setIsDrawing(true);
   };
 
   const finishDrawing = (e) => {
     if (!isDrawing) return;
     const { x, y } = getCoordinates(e);
-    const start = lastPoint.current;
-
-    if (!start) return; 
 
     if (toolMode === 'draw') {
+      if (currentStroke.current.length < 2) {
+        currentStroke.current = [];
+        setIsDrawing(false);
+        return;
+      }
+      
       setElements((prev) => [
         ...prev,
         {
           type: 'draw',
-          points: currentStroke.current,
+          points: [...currentStroke.current],
           color,
           lineWidth,
         },
@@ -127,6 +111,9 @@ const Canvas = () => {
 
       currentStroke.current = [];
     } else if (toolMode === 'line') {
+      const start = lastPoint.current;
+      if (!start) return; 
+
       setElements((prev) => [
         ...prev,
         {
@@ -144,34 +131,69 @@ const Canvas = () => {
     
     contextRef.current.closePath();
     setIsDrawing(false);
+    isDrawingRef.current = false;
     lastPoint.current = null;
   };
 
   const draw = (e) => {
-    if (!isDrawing || !lastPoint.current) return;
+    if (!isDrawingRef.current || !lastPoint.current) return;
 
     const { x, y } = getCoordinates(e);
 
-    if (toolMode === 'draw') {
-      // midpoint between last and current
-      // make drawing smoother by using quadratic curve
-      const midX = (lastPoint.current.x + x) / 2;
-      const midY = (lastPoint.current.y + y) / 2;
-
-      contextRef.current.quadraticCurveTo(lastPoint.current.x, lastPoint.current.y, midX, midY);
-      contextRef.current.stroke();
-
-      lastPoint.current = { x, y };
+    if (toolMode === 'draw') {    
       currentStroke.current.push({ x, y });
+      lastPoint.current = { x, y }; 
+      redrawCanvas();
+
+      const previewElement = {
+        type: 'draw',
+        points: currentStroke.current,
+        color,
+        lineWidth,
+      };
+      
+      freeDraw(contextRef.current, previewElement);
     } else if (toolMode === 'line') {
       redrawCanvas();
 
-      contextRef.current.beginPath();
-      contextRef.current.moveTo(lastPoint.current.x, lastPoint.current.y);
-      contextRef.current.lineTo(x, y);
-      contextRef.current.stroke();
+      const previewElement = {
+        type: 'line',
+        x1: lastPoint.current.x,
+        y1: lastPoint.current.y,
+        x2: x,
+        y2: y,
+        color,
+        lineWidth,
+      };
+
+      drawLine(contextRef.current, previewElement);
     }
     
+  };
+
+  function freeDraw(ctx, element) {
+    const { points } = element;
+    if (points.length < 2) return;
+
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+
+    // make drawing smoother by using quadratic curve
+    for (let i = 1; i < points.length; i++) {
+      const midX = (points[i - 1].x + points[i].x) / 2;
+      const midY = (points[i - 1].y + points[i].y) / 2;
+
+      ctx.quadraticCurveTo(points[i - 1].x, points[i - 1].y, midX, midY);
+    }
+
+    ctx.stroke();
+  };
+
+  function drawLine(ctx, element) {
+    ctx.beginPath();
+    ctx.moveTo(element.x1, element.y1);
+    ctx.lineTo(element.x2, element.y2);
+    ctx.stroke();
   };
 
   return (
