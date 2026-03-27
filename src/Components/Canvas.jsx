@@ -7,6 +7,7 @@ const Canvas = () => {
   const canvasRef = useRef(null);
   const contextRef = useRef(null);
   const lastPoint = useRef(null);
+  const currentStroke = useRef([]);
   const [isDrawing, setIsDrawing] = useState(false);
   const [elements, setElements] = useState([]);
 
@@ -56,8 +57,8 @@ const Canvas = () => {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // ctx.strokeStyle = color;
-    // ctx.lineWidth = lineWidth;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0); // reset transform
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -72,10 +73,21 @@ const Canvas = () => {
       }
 
       if (el.type === 'draw') {
-        // ctx.beginPath();
-        // ctx.moveTo(el.x1, el.y1);
-        // ctx.lineTo(el.x2, el.y2);
-        // ctx.stroke();
+        const points = el.points;
+
+        if (points.length < 2) return;
+
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+
+        for (let i = 1; i < points.length; i++) {
+          const midX = (points[i - 1].x + points[i].x) / 2;
+          const midY = (points[i - 1].y + points[i].y) / 2;
+
+          ctx.quadraticCurveTo(points[i - 1].x, points[i - 1].y, midX, midY);
+        }
+
+        ctx.stroke();
       }
     });
   }
@@ -107,12 +119,13 @@ const Canvas = () => {
         ...prev,
         {
           type: 'draw',
-          x1: start.x,
-          y1: start.y,
-          x2: x,
-          y2: y,
+          points: currentStroke.current,
+          color,
+          lineWidth,
         },
       ]);
+
+      currentStroke.current = [];
     } else if (toolMode === 'line') {
       setElements((prev) => [
         ...prev,
@@ -122,6 +135,8 @@ const Canvas = () => {
           y1: start.y,
           x2: x,
           y2: y,
+          color,
+          lineWidth,
         },
       ]);
     }
@@ -147,6 +162,7 @@ const Canvas = () => {
       contextRef.current.stroke();
 
       lastPoint.current = { x, y };
+      currentStroke.current.push({ x, y });
     } else if (toolMode === 'line') {
       redrawCanvas();
 
