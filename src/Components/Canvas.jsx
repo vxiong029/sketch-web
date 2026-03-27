@@ -8,7 +8,6 @@ const Canvas = () => {
   const contextRef = useRef(null);
   const lastPoint = useRef(null);
   const currentStroke = useRef([]);
-  const isDrawingRef = useRef(false);
   const [isDrawing, setIsDrawing] = useState(false);
   const [elements, setElements] = useState([]);
 
@@ -38,7 +37,8 @@ const Canvas = () => {
   }, [color, lineWidth]);
 
   useEffect(() => {
-    redrawCanvas();
+    console.log('ELEMENTS:', elements);
+    renderScene();
   }, [elements]);
 
   const getCoordinates = (e) => {
@@ -50,17 +50,18 @@ const Canvas = () => {
     };
   };
 
-  function redrawCanvas() {
+  function renderScene(previewElement = null) {
     const canvas = canvasRef.current;
     const ctx = contextRef.current;
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); // reset transform
+    ctx.setTransform(1, 0, 0, 1, 0, 0); 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
 
-    elements.forEach((el) => {
+    const allElements = previewElement ? [...elements, previewElement] : elements;
+    
+    allElements.forEach((el) => {
       ctx.strokeStyle = el.color;
       ctx.lineWidth = el.lineWidth;
 
@@ -76,15 +77,10 @@ const Canvas = () => {
       currentStroke.current = [];
       currentStroke.current.push({ x, y });
       lastPoint.current = { x, y };
-
-      contextRef.current.beginPath();
-      contextRef.current.moveTo(x, y);
     } else if (toolMode === 'line') {
-      contextRef.current.beginPath();
       lastPoint.current = { x, y };
     } 
 
-    isDrawingRef.current = true;
     setIsDrawing(true);
   };
 
@@ -103,7 +99,7 @@ const Canvas = () => {
         ...prev,
         {
           type: 'draw',
-          points: [...currentStroke.current],
+          points: [...currentStroke.current, { x, y }],
           color,
           lineWidth,
         },
@@ -128,22 +124,18 @@ const Canvas = () => {
       ]);
     }
   
-    
-    contextRef.current.closePath();
     setIsDrawing(false);
-    isDrawingRef.current = false;
     lastPoint.current = null;
   };
 
   const draw = (e) => {
-    if (!isDrawingRef.current || !lastPoint.current) return;
+    if (!isDrawing || !lastPoint.current) return;
 
     const { x, y } = getCoordinates(e);
 
     if (toolMode === 'draw') {    
       currentStroke.current.push({ x, y });
       lastPoint.current = { x, y }; 
-      redrawCanvas();
 
       const previewElement = {
         type: 'draw',
@@ -152,10 +144,8 @@ const Canvas = () => {
         lineWidth,
       };
       
-      freeDraw(contextRef.current, previewElement);
+      renderScene(previewElement);
     } else if (toolMode === 'line') {
-      redrawCanvas();
-
       const previewElement = {
         type: 'line',
         x1: lastPoint.current.x,
@@ -166,9 +156,8 @@ const Canvas = () => {
         lineWidth,
       };
 
-      drawLine(contextRef.current, previewElement);
+      renderScene(previewElement);
     }
-    
   };
 
   function freeDraw(ctx, element) {
