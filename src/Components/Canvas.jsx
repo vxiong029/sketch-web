@@ -2,6 +2,66 @@ import { useRef, useState, useEffect, use } from 'react'
 import { useStore } from './store'
 import './Canvas.css'
 
+// define drawing logic for each tool in one place for better organization and easier maintenance
+const tools = {
+  draw: {
+    start: (x, y) => ({ 
+      type: 'draw', 
+      points: [{ x, y }] 
+    }),
+    move: (action, x, y) => ({ 
+      ...action, 
+      points: [...action.points, { x, y }] 
+    }),
+    end: (action) => action,
+  },
+  line: {
+    start: (x, y) => ({ 
+      type: 'line', 
+      x1: x, y1: y, x2: x, y2: y 
+    }),
+    move: (action, x, y) => ({ 
+      ...action, 
+      x2: x, 
+      y2: y 
+    }),
+    end: (action) => action,
+  },
+  rectangle: {
+    start: (x, y) => ({ 
+      type: 'rectangle', 
+      x1: x, y1: y, x2: x, y2: y 
+    }),
+    move: (action, x, y) => ({ 
+      ...action, 
+      x2: x, 
+      y2: y 
+    }),
+    end: (action) => action,
+  },
+  ellipse: {
+    start: (x, y) => ({ 
+      type: 'ellipse', 
+      x1: x, y1: y, x2: x, y2: y 
+    }),
+    move: (action, x, y) => ({ 
+      ...action, 
+      x2: x, 
+      y2: y 
+    }),
+    end: (action) => action,
+  },
+  text: {
+    start: (x, y) => ({ type: 'text', x, y }),
+    move: (action, x, y) => ({ 
+      ...action, 
+      x, 
+      y 
+    }),
+    end: (action) => action,
+  },
+};
+
 const Canvas = () => {
   const { color, lineWidth, toolMode } = useStore();
 
@@ -92,38 +152,7 @@ const Canvas = () => {
   const startDrawing = (e) => {
     const { x, y } = getCoordinates(e);
 
-    if (toolMode === 'draw') {
-      currentAction.current = {
-        type: 'draw',
-        points: [{ x, y }],
-      };
-    } else if (toolMode === 'line') {
-      // x1, y1 = where mouse started (mousedown)
-      // x2, y2 = current mouse position (mousemove)
-      currentAction.current = {
-        type: 'line',
-        x1: x,
-        y1: y,
-        x2: x,
-        y2: y,
-      };
-    } else if (toolMode === 'rectangle') {
-      currentAction.current = {
-        type: 'rectangle',
-        x1: x,
-        y1: y,
-        x2: x,
-        y2: y,
-      };
-    } else if (toolMode === 'ellipse') {  
-      currentAction.current = {
-        type: 'ellipse',
-        x1: x,
-        y1: y,
-        x2: x,
-        y2: y,
-      };
-    }
+    currentAction.current = tools[toolMode].start(x, y);
 
     setIsDrawing(true);
   }
@@ -132,31 +161,16 @@ const Canvas = () => {
     if (!isDrawing || !currentAction.current) return;
     const action = currentAction.current;
 
-    if (toolMode === 'draw') {
-      if (action.points.length < 2) {
-        resetAction();
-        return;
-      }
-      
-      setElements((prev) => [
-        ...prev,
-        {
-          ...action,
-          points: [...action.points],
-          color,
-          lineWidth,
-        },
-      ]);
-    } else {
-      setElements((prev) => [
-        ...prev,
-        {
-          ...action,
-          color,
-          lineWidth,
-        },
-      ]);
-    } 
+    const finalAction = tools[toolMode].end(action);
+
+    setElements((prev) => [
+      ...prev,
+      {
+        ...finalAction,
+        color,
+        lineWidth,
+      },
+    ]);
   
     resetAction();
     clearOverlay();
@@ -168,26 +182,12 @@ const Canvas = () => {
 
     const { x, y } = getCoordinates(e);
     const action = currentAction.current;
-    let nextAction;
 
-    if (toolMode === 'draw') {    
-      nextAction = {
-        ...action,
-        points: [...action.points, { x, y }], 
-      };
-    } else {
-      nextAction = {
-        ...action,
-        x2: x,
-        y2: y,
-      };
-    } 
-
-    currentAction.current = nextAction;
+    currentAction.current = tools[toolMode].move(action, x, y);
 
     // throttle rendering preview to animation frame for better performance
     frameRef.current = requestAnimationFrame(() => {
-      renderPreview(nextAction);
+      renderPreview(currentAction.current);
     });
   }
 
