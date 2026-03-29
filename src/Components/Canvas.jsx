@@ -6,8 +6,7 @@ const Canvas = () => {
 
   const canvasRef = useRef(null);
   const contextRef = useRef(null);
-  const lastPoint = useRef(null);
-  const currentStroke = useRef([]);
+  const currentAction = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [elements, setElements] = useState([]);
 
@@ -30,7 +29,7 @@ const Canvas = () => {
 
     // trigger a render after canvas is set up
     renderScene();
-  }, []);
+  }, [])
 
   useEffect(() => {
     if (contextRef.current) {
@@ -41,7 +40,7 @@ const Canvas = () => {
 
   useEffect(() => {
     renderScene();
-  }, [elements]);
+  }, [elements])
 
   const getCoordinates = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
@@ -50,7 +49,7 @@ const Canvas = () => {
       x: (e.clientX - rect.left),
       y: (e.clientY - rect.top),
     };
-  };
+  }
 
   function renderScene(previewElement = null) {
     const canvas = canvasRef.current;
@@ -72,90 +71,90 @@ const Canvas = () => {
       if (el.type === 'draw') freeDraw(ctx, el);
       if (el.type === 'line') drawLine(ctx, el);
     });
-  };
+  }
 
   const startDrawing = (e) => {
     const { x, y } = getCoordinates(e);
 
     if (toolMode === 'draw') {
-      currentStroke.current = [];
-      currentStroke.current.push({ x, y });
-      lastPoint.current = { x, y };
+      currentAction.current = {
+        type: 'draw',
+        points: [{ x, y }],
+      };
     } else if (toolMode === 'line') {
-      lastPoint.current = { x, y };
+      currentAction.current = {
+        type: 'line',
+        x1: x,
+        y1: y,
+        x2: x,
+        y2: y,
+      };
     } 
 
     setIsDrawing(true);
-  };
+  }
 
   const finishDrawing = (e) => {
-    if (!isDrawing) return;
-    const { x, y } = getCoordinates(e);
+    if (!isDrawing || !currentAction.current) return;
+    // const { x, y } = getCoordinates(e);
+    const action = currentAction.current;
 
     if (toolMode === 'draw') {
-      const points = [...currentStroke.current, { x, y }];
+      // const points = [...currentAction.current.points, { x, y }];
 
-      if (currentStroke.current.length < 2) {
-        currentStroke.current = [];
-        setIsDrawing(false);
+      if (action.points.length < 2) {
+        resetAction();
         return;
       }
       
       setElements((prev) => [
         ...prev,
         {
-          type: 'draw',
-          points,
+          ...action,
+          points: [...action.points],
           color,
           lineWidth,
         },
       ]);
-
-      currentStroke.current = [];
     } else if (toolMode === 'line') {
-      const start = lastPoint.current;
-      if (!start) return; 
-
       setElements((prev) => [
         ...prev,
         {
-          type: 'line',
-          x1: start.x,
-          y1: start.y,
-          x2: x,
-          y2: y,
+          ...action,
           color,
           lineWidth,
         },
       ]);
     }
   
-    setIsDrawing(false);
-    lastPoint.current = null;
-  };
+    resetAction();
+  }
 
   const draw = (e) => {
-    if (!isDrawing || !lastPoint.current) return;
+    if (!isDrawing || !currentAction.current) return;
 
     const { x, y } = getCoordinates(e);
+    const action = currentAction.current;
 
     if (toolMode === 'draw') {    
-      currentStroke.current.push({ x, y });
-      lastPoint.current = { x, y }; 
+      action.points.push({ x, y });
 
       const previewElement = {
         type: 'draw',
-        points: [...currentStroke.current],
+        points: [...action.points],
         color,
         lineWidth,
       };
       
       renderScene(previewElement);
     } else if (toolMode === 'line') {
+      action.x2 = x;
+      action.y2 = y;
+      
       const previewElement = {
         type: 'line',
-        x1: lastPoint.current.x,
-        y1: lastPoint.current.y,
+        x1: action.x1,
+        y1: action.y1,
         x2: x,
         y2: y,
         color,
@@ -164,7 +163,7 @@ const Canvas = () => {
 
       renderScene(previewElement);
     }
-  };
+  }
 
   function freeDraw(ctx, element) {
     const { points } = element;
@@ -192,14 +191,19 @@ const Canvas = () => {
     }
 
     ctx.stroke();
-  };
+  }
 
   function drawLine(ctx, element) {
     ctx.beginPath();
     ctx.moveTo(element.x1, element.y1);
     ctx.lineTo(element.x2, element.y2);
     ctx.stroke();
-  };
+  }
+
+  function resetAction() {
+    currentAction.current = null;
+    setIsDrawing(false);
+  }
 
   return (
     <canvas
