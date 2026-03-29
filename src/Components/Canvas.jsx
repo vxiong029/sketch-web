@@ -27,6 +27,9 @@ const Canvas = () => {
     context.lineCap = 'round';
 
     contextRef.current = context;
+
+    // trigger a render after canvas is set up
+    renderScene();
   }, []);
 
   useEffect(() => {
@@ -37,7 +40,6 @@ const Canvas = () => {
   }, [color, lineWidth]);
 
   useEffect(() => {
-    console.log('ELEMENTS:', elements);
     renderScene();
   }, [elements]);
 
@@ -54,6 +56,8 @@ const Canvas = () => {
     const canvas = canvasRef.current;
     const ctx = contextRef.current;
 
+    if (!canvas || !ctx) return;
+
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0); 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -68,7 +72,7 @@ const Canvas = () => {
       if (el.type === 'draw') freeDraw(ctx, el);
       if (el.type === 'line') drawLine(ctx, el);
     });
-  }
+  };
 
   const startDrawing = (e) => {
     const { x, y } = getCoordinates(e);
@@ -89,6 +93,8 @@ const Canvas = () => {
     const { x, y } = getCoordinates(e);
 
     if (toolMode === 'draw') {
+      const points = [...currentStroke.current, { x, y }];
+
       if (currentStroke.current.length < 2) {
         currentStroke.current = [];
         setIsDrawing(false);
@@ -99,7 +105,7 @@ const Canvas = () => {
         ...prev,
         {
           type: 'draw',
-          points: [...currentStroke.current, { x, y }],
+          points,
           color,
           lineWidth,
         },
@@ -139,7 +145,7 @@ const Canvas = () => {
 
       const previewElement = {
         type: 'draw',
-        points: currentStroke.current,
+        points: [...currentStroke.current],
         color,
         lineWidth,
       };
@@ -162,6 +168,16 @@ const Canvas = () => {
 
   function freeDraw(ctx, element) {
     const { points } = element;
+
+    // if only one point, draw a dot
+    if (points.length === 1) {
+      const p = points[0];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, 2 * Math.PI);
+      ctx.fill();
+      return;
+    }
+
     if (points.length < 2) return;
 
     ctx.beginPath();
