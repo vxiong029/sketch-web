@@ -76,6 +76,7 @@ const Canvas = () => {
   const [isDrawing, setIsDrawing] = useState(false);
   const [elements, setElements] = useState([]);
 
+  // initialize canvas size and contexts on mount, and handle high DPI screens by scaling the canvas accordingly
   useEffect(() => {
     const scale = window.devicePixelRatio;
 
@@ -121,9 +122,11 @@ const Canvas = () => {
       if (el.type === 'line') drawLine(baseCtx, el);
       if (el.type === 'rectangle') drawRectangle(baseCtx, el);
       if (el.type === 'ellipse') drawEllipse(baseCtx, el);
+      if (el.type === 'select') drawSelect(baseCtx, el);
     });
   }, [elements]);
 
+  // utility function to get mouse coordinates relative to the canvas, accounting for canvas position and scaling
   const getCoordinates = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
 
@@ -133,6 +136,8 @@ const Canvas = () => {
     };
   }
 
+  // render a preview of the current action on the overlay canvas for better performance instead of 
+  // redrawing all elements on every mouse move
   function renderPreview(action) {
     const canvas = overlayCanvasRef.current;
     const context = overlayContextRef.current;
@@ -149,6 +154,7 @@ const Canvas = () => {
     if (action.type === 'ellipse') drawEllipse(context, action);
   }
 
+  // start drawing on mouse down, initialize the current action based on the selected tool
   const startDrawing = (e) => {
     const { x, y } = getCoordinates(e);
 
@@ -157,6 +163,7 @@ const Canvas = () => {
     setIsDrawing(true);
   }
 
+  // finish drawing on mouse up, finalize the current action and add it to the list of elements
   const finishDrawing = () => {
     if (!isDrawing || !currentAction.current) return;
     const action = currentAction.current;
@@ -176,6 +183,7 @@ const Canvas = () => {
     clearOverlay();
   }
 
+  // update the current action on mouse move, and render a preview on the overlay canvas for better performance
   const draw = (e) => {
     if (!isDrawing || !currentAction.current) return;
     if (frameRef.current) cancelAnimationFrame(frameRef.current);
@@ -191,6 +199,7 @@ const Canvas = () => {
     });
   }
 
+  // drawing logic for free draw tool - use quadratic curve to make it smoother
   function freeDraw(context, element) {
     const { points } = element;
 
@@ -220,6 +229,7 @@ const Canvas = () => {
     context.stroke();
   }
 
+  // drawing logic for line, rectangle, and ellipse tools - calculate dimensions based on start and end points
   function drawLine(context, element) {
     context.beginPath();
     context.moveTo(element.x1, element.y1);
@@ -227,6 +237,8 @@ const Canvas = () => {
     context.stroke();
   }
 
+  // for rectangle and ellipse, calculate the top-left corner and width/height based on the 
+  // start and end points to allow drawing in any direction
   function drawRectangle(context, element) {
     const x = Math.min(element.x1, element.x2);
     const y = Math.min(element.y1, element.y2);
@@ -236,6 +248,7 @@ const Canvas = () => {
     context.strokeRect(x, y, width, height);
   }
 
+  // ellipse drawing logic - use canvas ellipse method, calculate center and radii based on start and end points
   function drawEllipse(context, element) {
     // TODO: fix ellipse drawing - not matching with mouse position
     context.beginPath();
@@ -248,11 +261,18 @@ const Canvas = () => {
     context.stroke();
   }
 
+  function drawSelect(context, element) {
+  
+  }
+
+  // reset current action and drawing state after finishing drawing or when mouse 
+  // leaves the canvas to prevent stuck drawing state
   function resetAction() {
     currentAction.current = null;
     setIsDrawing(false);
   }
 
+  // clear only the overlay canvas to remove the preview without affecting the saved drawings on the base canvas
   function clearOverlay() {
     const context = overlayContextRef.current;
     const canvas = overlayCanvasRef.current;
@@ -260,6 +280,8 @@ const Canvas = () => {
     context.clearRect(0, 0, canvas.width, canvas.height);
   }
 
+  // utility function to clear a canvas, used for both clearing the overlay preview and 
+  // redrawing the base canvas when elements change
   function clearCanvas(context, canvas) {
     context.save();
     context.setTransform(1, 0, 0, 1, 0, 0);

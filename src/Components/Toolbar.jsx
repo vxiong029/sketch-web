@@ -22,6 +22,7 @@ const Toolbar = () => {
       <button onClick={() => setToolMode('rectangle')}>Rectangle</button>
       <button onClick={() => setToolMode('ellipse')}>Ellipse</button>
       <button onClick={() => setToolMode('text')}>Text</button>
+      <button onClick={() => setToolMode('select')}>Select</button>
     </div>
   )
 }
