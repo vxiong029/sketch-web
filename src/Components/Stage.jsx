@@ -13,6 +13,7 @@ function Stage() {
     <>
       <aside>
         <h1>Sketch</h1>
+        <h4>tools</h4>
         <Toolbar 
           color={color} 
           setColor={setColor} 
