@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore } from './store';
+import { useStore } from './utilities/store';
 import Toolbar from './Toolbar'
 import Canvas from './Canvas'
 import './Stage.css'

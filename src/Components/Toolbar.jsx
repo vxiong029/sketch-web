@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useStore } from './store';
+import { useStore } from './utilities/store';
 import ColorPicker from './ColorPicker'
 import CollapsibleItem from './CollapsibleItem';
 import createButton from './utilities/createButton';

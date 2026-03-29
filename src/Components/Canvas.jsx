@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, use } from 'react'
-import { useStore } from './store'
+import { useStore } from './utilities/store'
 import './Canvas.css'
 
 // define drawing logic for each tool in one place for better organization and easier maintenance
