@@ -1,49 +1,68 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, use } from 'react'
 import { useStore } from './store'
+import './Canvas.css'
 
 const Canvas = () => {
   const { color, lineWidth, toolMode } = useStore();
 
-  const canvasRef = useRef(null);
-  const contextRef = useRef(null);
+  const baseCanvasRef = useRef(null);
+  const overlayCanvasRef = useRef(null);
+
+  const baseContextRef = useRef(null);
+  const overlayContextRef = useRef(null);
+
   const currentAction = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [elements, setElements] = useState([]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-
     const scale = window.devicePixelRatio;
 
-    canvas.width = window.innerWidth * scale;
-    canvas.height = window.innerHeight * scale;
+    [baseCanvasRef, overlayCanvasRef].forEach((ref) => {
+      const canvas = ref.current; 
+      canvas.width = window.innerWidth * scale;
+      canvas.height = window.innerHeight * scale;
 
-    canvas.style.width = `${window.innerWidth}px`;
-    canvas.style.height = `${window.innerHeight}px`;
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
 
-    const context = canvas.getContext('2d');
-    context.scale(scale, scale);
-    context.lineCap = 'round';
+      const context = canvas.getContext('2d');
+      context.scale(scale, scale);
+      context.lineCap = 'round';
 
-    contextRef.current = context;
-
-    // trigger a render after canvas is set up
-    renderScene();
+      if(ref === baseCanvasRef) {
+        baseContextRef.current = context;
+      } else if(ref === overlayCanvasRef) {
+        overlayContextRef.current = context;
+      }
+    });
   }, [])
 
   useEffect(() => {
-    if (contextRef.current) {
-      contextRef.current.strokeStyle = color;
-      contextRef.current.lineWidth = lineWidth;
+    if (overlayContextRef.current) {
+      overlayContextRef.current.strokeStyle = color;
+      overlayContextRef.current.lineWidth = lineWidth;
     }
   }, [color, lineWidth]);
 
   useEffect(() => {
-    renderScene();
-  }, [elements])
+    // only save elements to base canvas whenever elements change, not on every mouse move
+    const baseCtx = baseContextRef.current;
+    const canvas = baseCanvasRef.current;
+
+    baseCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+    elements.forEach((el) => {
+      baseCtx.strokeStyle = el.color;
+      baseCtx.lineWidth = el.lineWidth;
+
+      if (el.type === 'draw') freeDraw(baseCtx, el);
+      if (el.type === 'line') drawLine(baseCtx, el);
+    });
+  }, [elements]);
 
   const getCoordinates = (e) => {
-    const rect = canvasRef.current.getBoundingClientRect();
+    const rect = baseCanvasRef.current.getBoundingClientRect();
 
     return {
       x: (e.clientX - rect.left),
@@ -51,26 +70,18 @@ const Canvas = () => {
     };
   }
 
-  function renderScene(previewElement = null) {
-    const canvas = canvasRef.current;
-    const ctx = contextRef.current;
+  function renderPreview(action) {
+    const canvas = overlayCanvasRef.current;
+    const context = overlayContextRef.current;
 
-    if (!canvas || !ctx) return;
+    context.clearRect(0, 0, canvas.width, canvas.height);
 
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
+    if (!action) return;
+    context.strokeStyle = action.color;
+    context.lineWidth = action.lineWidth;
 
-    const allElements = previewElement ? [...elements, previewElement] : elements;
-    
-    allElements.forEach((el) => {
-      ctx.strokeStyle = el.color;
-      ctx.lineWidth = el.lineWidth;
-
-      if (el.type === 'draw') freeDraw(ctx, el);
-      if (el.type === 'line') drawLine(ctx, el);
-    });
+    if (action.type === 'draw') freeDraw(context, action);
+    if (action.type === 'line') drawLine(context, action);
   }
 
   const startDrawing = (e) => {
@@ -125,6 +136,7 @@ const Canvas = () => {
     }
   
     resetAction();
+    clearOverlay();
   }
 
   const draw = (e) => {
@@ -135,58 +147,47 @@ const Canvas = () => {
 
     if (toolMode === 'draw') {    
       action.points.push({ x, y });
-
-      renderScene({
-        ...action,
-        points: [...action.points],
-        color,
-        lineWidth,
-      });
     } else if (toolMode === 'line') {
       action.x2 = x;
       action.y2 = y;
-
-      renderScene({
-        ...action,
-        color,
-        lineWidth,
-      });
     }
+
+    renderPreview(action);
   }
 
-  function freeDraw(ctx, element) {
+  function freeDraw(context, element) {
     const { points } = element;
 
     // if only one point, draw a dot
     if (points.length === 1) {
       const p = points[0];
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, 2 * Math.PI);
-      ctx.fill();
+      context.beginPath();
+      context.arc(p.x, p.y, context.lineWidth / 2, 0, 2 * Math.PI);
+      context.fill();
       return;
     }
 
     if (points.length < 2) return;
 
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
+    context.beginPath();
+    context.moveTo(points[0].x, points[0].y);
 
     // make drawing smoother by using quadratic curve
     for (let i = 1; i < points.length; i++) {
       const midX = (points[i - 1].x + points[i].x) / 2;
       const midY = (points[i - 1].y + points[i].y) / 2;
 
-      ctx.quadraticCurveTo(points[i - 1].x, points[i - 1].y, midX, midY);
+      context.quadraticCurveTo(points[i - 1].x, points[i - 1].y, midX, midY);
     }
 
-    ctx.stroke();
+    context.stroke();
   }
 
-  function drawLine(ctx, element) {
-    ctx.beginPath();
-    ctx.moveTo(element.x1, element.y1);
-    ctx.lineTo(element.x2, element.y2);
-    ctx.stroke();
+  function drawLine(context, element) {
+    context.beginPath();
+    context.moveTo(element.x1, element.y1);
+    context.lineTo(element.x2, element.y2);
+    context.stroke();
   }
 
   function resetAction() {
@@ -194,15 +195,28 @@ const Canvas = () => {
     setIsDrawing(false);
   }
 
+  function clearOverlay() {
+    const context = overlayContextRef.current;
+    const canvas = overlayCanvasRef.current;
+
+    context.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
   return (
-    <canvas
-      id="canvas"
-      ref={canvasRef}
-      onMouseDown={startDrawing}
-      onMouseUp={finishDrawing}
-      onMouseLeave={finishDrawing}
-      onMouseMove={draw}
-    />
+    <div className='canvas-wrapper'>
+      <canvas
+        id="base-canvas"
+        ref={baseCanvasRef}
+      />
+      <canvas
+        id="overlay-canvas"
+        ref={overlayCanvasRef}
+        onMouseDown={startDrawing}
+        onMouseUp={finishDrawing}
+        onMouseLeave={finishDrawing}
+        onMouseMove={draw}
+      />
+    </div>
   );
 };
 
