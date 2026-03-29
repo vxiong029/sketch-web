@@ -51,7 +51,7 @@ const Canvas = () => {
     const baseCtx = baseContextRef.current;
     const canvas = baseCanvasRef.current;
 
-    baseCtx.clearRect(0, 0, canvas.width, canvas.height);
+    clearCanvas(baseCtx, canvas);
 
     elements.forEach((el) => {
       baseCtx.strokeStyle = el.color;
@@ -65,7 +65,7 @@ const Canvas = () => {
   }, [elements]);
 
   const getCoordinates = (e) => {
-    const rect = baseCanvasRef.current.getBoundingClientRect();
+    const rect = e.currentTarget.getBoundingClientRect();
 
     return {
       x: (e.clientX - rect.left),
@@ -77,7 +77,7 @@ const Canvas = () => {
     const canvas = overlayCanvasRef.current;
     const context = overlayContextRef.current;
 
-    context.clearRect(0, 0, canvas.width, canvas.height);
+    clearCanvas(context, canvas);
 
     if (!action) return;
     context.strokeStyle = action.color;
@@ -237,9 +237,10 @@ const Canvas = () => {
   }
 
   function drawEllipse(context, element) {
+    // TODO: fix ellipse drawing - not matching with mouse position
     context.beginPath();
-    const centerX = (element.x1 + element.x2) / 2;
-    const centerY = (element.y1 + element.y2) / 2;
+    const centerX = ((element.x1 + element.x2) / 2) | 0;
+    const centerY = ((element.y1 + element.y2) / 2) | 0;
     const radiusX = Math.abs(element.x2 - element.x1) / 2;
     const radiusY = Math.abs(element.y2 - element.y1) / 2;
 
@@ -257,6 +258,13 @@ const Canvas = () => {
     const canvas = overlayCanvasRef.current;
 
     context.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function clearCanvas(context, canvas) {
+    context.save();
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.restore();
   }
 
   return (
