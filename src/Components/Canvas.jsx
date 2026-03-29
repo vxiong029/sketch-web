@@ -58,6 +58,7 @@ const Canvas = () => {
 
       if (el.type === 'draw') freeDraw(baseCtx, el);
       if (el.type === 'line') drawLine(baseCtx, el);
+      if (el.type === 'rectangle') drawRectangle(baseCtx, el);
     });
   }, [elements]);
 
@@ -82,6 +83,7 @@ const Canvas = () => {
 
     if (action.type === 'draw') freeDraw(context, action);
     if (action.type === 'line') drawLine(context, action);
+    if (action.type === 'rectangle') drawRectangle(context, action);
   }
 
   const startDrawing = (e) => {
@@ -100,7 +102,15 @@ const Canvas = () => {
         x2: x,
         y2: y,
       };
-    } 
+    } else if (toolMode === 'rectangle') {
+      currentAction.current = {
+        type: 'rectangle',
+        x1: x,
+        y1: y,
+        x2: x,
+        y2: y,
+      };
+    }
 
     setIsDrawing(true);
   }
@@ -133,6 +143,15 @@ const Canvas = () => {
           lineWidth,
         },
       ]);
+    } else if (toolMode === 'rectangle') {
+      setElements((prev) => [
+        ...prev,
+        {
+          ...action,
+          color,
+          lineWidth,
+        },
+      ]);
     }
   
     resetAction();
@@ -148,6 +167,9 @@ const Canvas = () => {
     if (toolMode === 'draw') {    
       action.points.push({ x, y });
     } else if (toolMode === 'line') {
+      action.x2 = x;
+      action.y2 = y;
+    } else if (toolMode === 'rectangle') {
       action.x2 = x;
       action.y2 = y;
     }
@@ -188,6 +210,15 @@ const Canvas = () => {
     context.moveTo(element.x1, element.y1);
     context.lineTo(element.x2, element.y2);
     context.stroke();
+  }
+
+  function drawRectangle(context, element) {
+    const x = Math.min(element.x1, element.x2);
+    const y = Math.min(element.y1, element.y2);
+    const width = Math.abs(element.x2 - element.x1);
+    const height = Math.abs(element.y2 - element.y1);
+
+    context.strokeRect(x, y, width, height);
   }
 
   function resetAction() {
