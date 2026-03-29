@@ -96,12 +96,9 @@ const Canvas = () => {
 
   const finishDrawing = (e) => {
     if (!isDrawing || !currentAction.current) return;
-    // const { x, y } = getCoordinates(e);
     const action = currentAction.current;
 
     if (toolMode === 'draw') {
-      // const points = [...currentAction.current.points, { x, y }];
-
       if (action.points.length < 2) {
         resetAction();
         return;
@@ -139,29 +136,21 @@ const Canvas = () => {
     if (toolMode === 'draw') {    
       action.points.push({ x, y });
 
-      const previewElement = {
-        type: 'draw',
+      renderScene({
+        ...action,
         points: [...action.points],
         color,
         lineWidth,
-      };
-      
-      renderScene(previewElement);
+      });
     } else if (toolMode === 'line') {
       action.x2 = x;
       action.y2 = y;
-      
-      const previewElement = {
-        type: 'line',
-        x1: action.x1,
-        y1: action.y1,
-        x2: x,
-        y2: y,
+
+      renderScene({
+        ...action,
         color,
         lineWidth,
-      };
-
-      renderScene(previewElement);
+      });
     }
   }
 
