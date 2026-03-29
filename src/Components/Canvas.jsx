@@ -7,6 +7,7 @@ const Canvas = () => {
 
   const baseCanvasRef = useRef(null);
   const overlayCanvasRef = useRef(null);
+  const frameRef = useRef(null);
 
   const baseContextRef = useRef(null);
   const overlayContextRef = useRef(null);
@@ -59,6 +60,7 @@ const Canvas = () => {
       if (el.type === 'draw') freeDraw(baseCtx, el);
       if (el.type === 'line') drawLine(baseCtx, el);
       if (el.type === 'rectangle') drawRectangle(baseCtx, el);
+      if (el.type === 'ellipse') drawEllipse(baseCtx, el);
     });
   }, [elements]);
 
@@ -84,6 +86,7 @@ const Canvas = () => {
     if (action.type === 'draw') freeDraw(context, action);
     if (action.type === 'line') drawLine(context, action);
     if (action.type === 'rectangle') drawRectangle(context, action);
+    if (action.type === 'ellipse') drawEllipse(context, action);
   }
 
   const startDrawing = (e) => {
@@ -95,6 +98,8 @@ const Canvas = () => {
         points: [{ x, y }],
       };
     } else if (toolMode === 'line') {
+      // x1, y1 = where mouse started (mousedown)
+      // x2, y2 = current mouse position (mousemove)
       currentAction.current = {
         type: 'line',
         x1: x,
@@ -110,12 +115,20 @@ const Canvas = () => {
         x2: x,
         y2: y,
       };
+    } else if (toolMode === 'ellipse') {  
+      currentAction.current = {
+        type: 'ellipse',
+        x1: x,
+        y1: y,
+        x2: x,
+        y2: y,
+      };
     }
 
     setIsDrawing(true);
   }
 
-  const finishDrawing = (e) => {
+  const finishDrawing = () => {
     if (!isDrawing || !currentAction.current) return;
     const action = currentAction.current;
 
@@ -134,7 +147,7 @@ const Canvas = () => {
           lineWidth,
         },
       ]);
-    } else if (toolMode === 'line') {
+    } else {
       setElements((prev) => [
         ...prev,
         {
@@ -143,16 +156,7 @@ const Canvas = () => {
           lineWidth,
         },
       ]);
-    } else if (toolMode === 'rectangle') {
-      setElements((prev) => [
-        ...prev,
-        {
-          ...action,
-          color,
-          lineWidth,
-        },
-      ]);
-    }
+    } 
   
     resetAction();
     clearOverlay();
@@ -160,21 +164,31 @@ const Canvas = () => {
 
   const draw = (e) => {
     if (!isDrawing || !currentAction.current) return;
+    if (frameRef.current) cancelAnimationFrame(frameRef.current);
 
     const { x, y } = getCoordinates(e);
     const action = currentAction.current;
+    let nextAction;
 
     if (toolMode === 'draw') {    
-      action.points.push({ x, y });
-    } else if (toolMode === 'line') {
-      action.x2 = x;
-      action.y2 = y;
-    } else if (toolMode === 'rectangle') {
-      action.x2 = x;
-      action.y2 = y;
-    }
+      nextAction = {
+        ...action,
+        points: [...action.points, { x, y }], 
+      };
+    } else {
+      nextAction = {
+        ...action,
+        x2: x,
+        y2: y,
+      };
+    } 
 
-    renderPreview(action);
+    currentAction.current = nextAction;
+
+    // throttle rendering preview to animation frame for better performance
+    frameRef.current = requestAnimationFrame(() => {
+      renderPreview(nextAction);
+    });
   }
 
   function freeDraw(context, element) {
@@ -185,6 +199,7 @@ const Canvas = () => {
       const p = points[0];
       context.beginPath();
       context.arc(p.x, p.y, context.lineWidth / 2, 0, 2 * Math.PI);
+      context.fillStyle = element.color;
       context.fill();
       return;
     }
@@ -219,6 +234,17 @@ const Canvas = () => {
     const height = Math.abs(element.y2 - element.y1);
 
     context.strokeRect(x, y, width, height);
+  }
+
+  function drawEllipse(context, element) {
+    context.beginPath();
+    const centerX = (element.x1 + element.x2) / 2;
+    const centerY = (element.y1 + element.y2) / 2;
+    const radiusX = Math.abs(element.x2 - element.x1) / 2;
+    const radiusY = Math.abs(element.y2 - element.y1) / 2;
+
+    context.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, 2 * Math.PI);
+    context.stroke();
   }
 
   function resetAction() {
