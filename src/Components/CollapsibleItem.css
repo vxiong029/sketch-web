@@ -1,18 +1,28 @@
 .collapsible-item {
   border-bottom: 1px solid #ccc;
-  margin-bottom: 20px;
-  padding: 10px;
+  margin-bottom: 5px;
+  padding: 5px;
 }
 
-.item {
+.item-title {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  font-size: 12px;
 }
 
-.item button {
+.item-title button {
   background: none;
   border: none;
   font-size: 18px;
   cursor: pointer;
+}
+
+.item-content {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.item-content button:hover {
+  background-color: #ccc;
 }

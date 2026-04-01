@@ -1,4 +1,14 @@
-main {
+.sketch-container {
   display: grid;
-  grid-template-columns: 13% 87%;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: 5% 95%;
+  grid-template-areas: 
+    "header header"
+    "sidebar main";
+}
+
+header { 
+  grid-area: header; 
+  color: white;
+  background-color: #252525;
 }

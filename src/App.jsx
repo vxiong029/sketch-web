@@ -4,9 +4,12 @@ import './App.css'
 
 function App() {
   return (
-    <main>
+    <div className='sketch-container'>
+      <header>
+        <h1>Sketch</h1>
+      </header>
       <Stage />
-    </main>
+    </div>
   )
 }
 
